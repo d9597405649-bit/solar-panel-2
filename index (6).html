@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SolarSense AI – Connect Your AI Solar Simulation Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Red+Hat+Display:wght@600;700&family=Reddit+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d1322; --bg-deep:#080e1d; --card:rgba(25,31,47,.8); --surface:#151b2b; --surface-2:#242a3a;
+    --border:#2a3040; --text:#dde2f8; --muted:#bbcabf; --placeholder:#86948a;
+    --green:#4edea3; --cyan:#4cd7f6; --amber:#fbbf24; --on-green:#003824; --green-bg:#26332c;
+    --f-head:'Red Hat Display',system-ui,sans-serif; --f-body:'Commissioner',system-ui,sans-serif; --f-mono:'Reddit Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--text);font-family:var(--f-body);-webkit-font-smoothing:antialiased}
+  button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  svg.i{width:18px;height:18px;fill:currentColor;flex:none;display:block}
+  svg.i.s16{width:16px;height:16px}
+  .hidden{display:none!important}
+
+  /* ---------- shared card ---------- */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:25px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+
+  /* ================= VIEW 1 : CONNECT ================= */
+  #view-connect .main{max-width:1280px;margin:0 auto;padding:32px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:32px;align-items:start}
+  .col-left{grid-column:1 / span 7;display:flex;flex-direction:column;gap:24px;min-width:0}
+  .col-right{grid-column:8 / span 5;display:flex;flex-direction:column;gap:24px;min-width:0}
+  .intro{display:flex;flex-direction:column;gap:8px}
+  .intro h1{font-family:var(--f-head);font-weight:700;font-size:44px;line-height:50px;letter-spacing:-.75px;color:var(--text)}
+  .intro p{font-size:16px;line-height:24px;color:var(--muted);max-width:678px}
+
+  .conn-card{display:flex;flex-direction:column;gap:24px}
+  .conn-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding-bottom:17px;border-bottom:1px solid var(--border)}
+  .conn-title{display:flex;gap:8px;align-items:center}
+  .conn-title .hub{width:24px;height:24px;color:var(--cyan);flex:none}
+  .conn-title h2{font-family:var(--f-head);font-weight:600;font-size:18px;line-height:24px}
+  .conn-title p{font-size:14px;line-height:20px;color:var(--muted)}
+  .tag{background:var(--bg-deep);border:1px solid var(--border);border-radius:8px;padding:5px 11px;font-family:var(--f-mono);font-size:12px;line-height:16px;color:var(--cyan);white-space:nowrap}
+
+  form{display:flex;flex-direction:column;gap:16px}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field label{font-weight:500;font-size:12px;line-height:16px;letter-spacing:.2px;color:var(--text)}
+  .input-wrap{position:relative;display:flex}
+  .input-wrap .i{position:absolute;left:12px;top:14px;color:var(--cyan);pointer-events:none}
+  .input-wrap input{flex:1;min-width:0;height:46px;background:var(--bg-deep);border:1px solid var(--border);border-radius:8px;padding:0 17px 0 41px;font-family:var(--f-mono);font-weight:500;font-size:14px;color:var(--text);outline:none}
+  .input-wrap input::placeholder{color:var(--placeholder)}
+  .input-wrap input:focus{border-color:rgba(76,215,246,.6)}
+  .hint{font-weight:500;font-size:12px;line-height:16px;letter-spacing:.2px;color:var(--muted)}
+  .btn-row{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding-top:4px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;font-weight:600;font-size:14px;line-height:18px;letter-spacing:.1px;white-space:nowrap}
+  .btn-primary{background:var(--green);color:var(--on-green);padding:12px 24px}
+  .btn-primary:hover{filter:brightness(1.06)}
+  .btn-primary:disabled{opacity:.7;cursor:progress}
+  .btn-secondary{background:var(--surface-2);border:1px solid rgba(76,215,246,.4);color:var(--cyan);padding:12px 24px}
+  .btn-secondary:hover{background:#2c3447}
+  .conn-foot{border-top:1px solid var(--border);padding-top:17px;display:flex;flex-direction:column;gap:16px;align-items:flex-start}
+  .conn-foot .note{display:flex;gap:8px;align-items:center;font-size:14px;line-height:20px;color:var(--muted)}
+  .conn-foot .note .i{color:var(--amber)}
+  .btn-link{background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:11px 17px;gap:4px}
+  .btn-link:hover{background:#2c3447}
+
+  .status-card{display:flex;flex-direction:column;gap:16px}
+  .status-card h2{font-family:var(--f-head);font-weight:600;font-size:18px;line-height:24px}
+  .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .tile{background:var(--bg-deep);border:1px solid var(--border);border-radius:12px;padding:17px;display:flex;flex-direction:column;gap:4px;min-width:0}
+  .tile .lbl{font-weight:500;font-size:12px;line-height:16px;letter-spacing:.2px;color:var(--muted)}
+  .tile .val{font-weight:600;font-size:16px;line-height:22px;color:var(--text)}
+  .tile .val.mono{font-family:var(--f-mono);font-weight:500;font-size:14px;line-height:20px}
+  .tile .val.dim{color:var(--muted)}
+  .tile .val.cy{color:var(--cyan)}
+  .pipeline{border-top:1px solid var(--border);padding-top:9px;display:flex;flex-direction:column;gap:8px}
+  .pipeline h3{font-weight:600;font-size:14px;line-height:18px;letter-spacing:.1px}
+  .pipeline ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+  .pipeline li{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:11px 17px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .pipeline li .l{display:flex;gap:8px;align-items:center;font-size:14px;line-height:20px;color:var(--text);min-width:0}
+  .pipeline li .l .i{color:var(--muted)}
+  .pipeline li .st{font-family:var(--f-mono);font-size:12px;line-height:16px;color:var(--muted);white-space:nowrap}
+  .pipeline li.ok .st,.pipeline li.ok .l .i{color:var(--green)}
+  .pipeline li.bad .st,.pipeline li.bad .l .i{color:#ff8a8a}
+
+  .policy{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:25px;display:flex;flex-direction:column;gap:8px}
+  .policy h3{display:flex;gap:8px;align-items:center;font-weight:600;font-size:16px;line-height:22px}
+  .policy h3 .i{color:var(--green)}
+  .policy p{font-size:14px;line-height:20px;color:var(--muted)}
+
+  /* toast */
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.25s;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px 18px;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center;z-index:50;max-width:calc(100vw - 32px)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.ok{border-color:rgba(78,222,163,.5);color:var(--green)}
+  .toast.err{border-color:rgba(255,138,138,.5);color:#ff8a8a}
+
+  /* ================= VIEW 2 : DASHBOARD ================= */
+  #view-dashboard{display:flex;min-height:100vh;background:var(--bg)}
+  .sidebar{width:256px;flex:none;background:var(--bg-deep);border-right:1px solid var(--border);padding:16px;display:flex;flex-direction:column;justify-content:space-between;min-height:100vh}
+  .brand{display:flex;gap:8px;align-items:center;padding:4px 4px 0}
+  .brand .logo{width:36px;height:36px;border-radius:12px;background:var(--green-bg);border:1px solid rgba(78,222,163,.4);display:flex;align-items:center;justify-content:center;color:var(--green)}
+  .brand .n{font-family:var(--f-head);font-weight:600;font-size:16px;line-height:22px;white-space:nowrap}
+  .brand .s{font-weight:500;font-size:11px;line-height:14px;letter-spacing:.3px;color:var(--muted);white-space:nowrap}
+  nav{display:flex;flex-direction:column;gap:4px;margin-top:24px}
+  nav button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px 16px;border-radius:8px;font-weight:600;font-size:14px;line-height:18px;letter-spacing:.1px;color:var(--muted);white-space:nowrap;border:1px solid transparent}
+  nav button:hover{background:rgba(255,255,255,.04)}
+  nav button.active{background:var(--green-bg);border-color:rgba(78,222,163,.3);color:var(--green)}
+  .side-foot{border-top:1px solid var(--border);padding-top:17px;margin-top:24px}
+  .side-foot button{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:11px 17px;font-weight:500;font-size:12px;line-height:16px;letter-spacing:.2px;color:var(--text)}
+  .side-foot button .i{color:var(--cyan)}
+  .side-foot button:hover{background:#2c3447}
+
+  .workspace{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{position:sticky;top:0;z-index:5;background:rgba(8,14,29,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:16px 32px 17px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+  .topbar h1{font-family:var(--f-head);font-weight:600;font-size:24px;line-height:30px;letter-spacing:-.25px}
+  .topbar p{font-size:14px;line-height:20px;color:var(--muted)}
+  .top-right{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+  .badge{display:inline-flex;gap:6px;align-items:center;background:var(--surface-2);border:1px solid rgba(251,191,36,.4);border-radius:9999px;padding:5px 13px;font-weight:500;font-size:12px;line-height:16px;letter-spacing:.2px;color:var(--amber)}
+  .badge i{width:8px;height:8px;border-radius:50%;background:var(--amber);display:block}
+  .updated{display:flex;gap:4px;align-items:center;font-family:var(--f-mono);font-size:12px;line-height:16px;color:var(--muted)}
+  .panels{padding:32px;display:flex;flex-direction:column;gap:24px}
+  .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .metric{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .m-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .m-title{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;line-height:22px;min-width:0}
+  .m-title span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .delta{font-weight:500;font-size:12px;line-height:16px;letter-spacing:.2px;white-space:nowrap}
+  .c-green{color:var(--green)} .c-cyan{color:var(--cyan)} .c-amber{color:var(--amber)}
+  .m-val{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
+  .m-val b{font-family:var(--f-mono);font-weight:600;font-size:28px;line-height:34px;letter-spacing:-.3px;color:var(--text)}
+  .m-val b.c-green{color:var(--green)}
+  .m-val u{text-decoration:none;font-weight:600;font-size:14px;line-height:18px;letter-spacing:.1px;color:var(--muted)}
+  .m-foot{border-top:1px solid var(--border);padding-top:9px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;line-height:20px;color:var(--muted)}
+  .m-foot span:last-child{font-family:var(--f-mono);font-size:12px;line-height:16px}
+  .chart-card{display:flex;flex-direction:column;gap:16px}
+  .chart-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+  .chart-head h2{font-family:var(--f-head);font-weight:600;font-size:18px;line-height:24px}
+  .chart-head p{font-size:14px;line-height:20px;color:var(--muted)}
+  .legend{display:flex;gap:16px;align-items:center}
+  .legend div{display:flex;gap:6px;align-items:center;font-weight:500;font-size:12px;line-height:16px;letter-spacing:.2px}
+  .legend i{width:10px;height:10px;border-radius:50%;display:block}
+  .chart{width:100%;height:auto;display:block;max-height:224px}
+
+
+  /* ---------- extra pages ---------- */
+  .pg-h{font-family:var(--f-head);font-weight:600;font-size:18px;line-height:24px}
+  .pg-s{font-size:14px;line-height:20px;color:var(--muted)}
+  .pg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .card svg.ch{width:100%;height:auto;display:block;margin-top:12px}
+  .tbl-wrap{overflow-x:auto;margin-top:12px}
+  .tbl{width:100%;border-collapse:collapse;font-size:14px}
+  .tbl th{text-align:left;font-weight:500;font-size:12px;letter-spacing:.2px;color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+  .tbl td{padding:10px 12px;border-bottom:1px solid var(--border);font-family:var(--f-mono);font-size:13px;white-space:nowrap}
+  .tbl tr:last-child td{border-bottom:0}
+  .pill{display:inline-block;border-radius:9999px;padding:3px 10px;font-size:12px;font-weight:500;border:1px solid}
+  .pill.ok{color:var(--green);border-color:rgba(78,222,163,.4)}
+  .pill.warn{color:var(--amber);border-color:rgba(251,191,36,.4)}
+  .pill.bad{color:#ff8a8a;border-color:rgba(255,138,138,.4)}
+  .set-row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--border)}
+  .set-row:last-of-type{border-bottom:0}
+  .set-row label{font-weight:600;font-size:14px}
+  .set-row small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+  .pg select,.pg input.num{background:var(--bg-deep);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 12px;font-family:var(--f-mono);font-size:13px;outline:none}
+  @media (max-width:860px){.pg-grid{grid-template-columns:1fr}}
+
+  /* ================= RESPONSIVE ================= */
+  @media (max-width:1100px){
+    .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:960px){
+    #view-connect .main{grid-template-columns:1fr;padding:24px 20px}
+    .col-left,.col-right{grid-column:1 / -1}
+    .intro h1{font-size:36px;line-height:42px}
+  }
+  @media (max-width:860px){
+    #view-dashboard{flex-direction:column}
+    .sidebar{width:100%;min-height:0;border-right:0;border-bottom:1px solid var(--border);gap:12px}
+    nav{flex-direction:row;overflow-x:auto;margin-top:12px;padding-bottom:4px}
+    nav button{width:auto;flex:none}
+    .side-foot{margin-top:12px}
+    .topbar{position:static;padding:16px 20px}
+    .panels{padding:20px}
+  }
+  @media (max-width:600px){
+    #view-connect .main{padding:20px 16px;gap:24px}
+    .intro h1{font-size:30px;line-height:36px;letter-spacing:-.5px}
+    .intro p{font-size:15px}
+    .card{padding:20px}
+    .btn-row .btn{width:100%}
+    .tiles{grid-template-columns:1fr}
+    .pipeline li{padding:11px 14px}
+    .pipeline li .l{white-space:normal}
+    .metrics{grid-template-columns:1fr}
+    .legend{flex-wrap:wrap;gap:12px}
+  }
+</style>
+</head>
+<body>
+
+<!-- SVG icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="ic-link" viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></symbol>
+    <symbol id="ic-plug" viewBox="0 0 24 24"><path d="M16.01 7L16 3h-2v4h-4V3H8v4h-.01C7 6.99 6 7.99 6 8.99v5.49L9.5 18v3h5v-3l3.5-3.51v-5.5c0-1-1-2-1.99-1.99z"/></symbol>
+    <symbol id="ic-verified" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 2.18l7 3.12V11c0 4.52-2.98 8.69-7 9.93-4.02-1.24-7-5.41-7-9.93V6.3l7-3.12zM10 14.17l-2.59-2.58L6 13l4 4 8-8-1.41-1.42L10 14.17z"/></symbol>
+    <symbol id="ic-flask" viewBox="0 0 24 24"><path d="M19.8 18.4L14 10.67V6.5l1.35-1.69c.26-.33.03-.81-.39-.81H9.04c-.42 0-.65.48-.39.81L10 6.5v4.17L4.2 18.4c-.49.66-.02 1.6.8 1.6h14c.82 0 1.29-.94.8-1.6zM8.5 15l2.1-2.8h2.8l2.1 2.8h-7z"/></symbol>
+    <symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></symbol>
+    <symbol id="ic-circle" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/></symbol>
+    <symbol id="ic-check-circle" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></symbol>
+    <symbol id="ic-error-circle" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></symbol>
+    <symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm7 10c0 4.52-2.98 8.69-7 9.93-4.02-1.24-7-5.41-7-9.93V6.3l7-3.11 7 3.11V11z"/></symbol>
+    <symbol id="ic-dashboard" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></symbol>
+    <symbol id="ic-sensors" viewBox="0 0 24 24"><path d="M7.76 16.24C6.67 15.16 6 13.66 6 12s.67-3.16 1.76-4.24l1.42 1.42C8.45 9.9 8 10.9 8 12c0 1.1.45 2.1 1.17 2.83l-1.41 1.41zm8.48 0C17.33 15.16 18 13.66 18 12s-.67-3.16-1.76-4.24l-1.42 1.42C15.55 9.9 16 10.9 16 12c0 1.1-.45 2.1-1.17 2.83l1.41 1.41zM12 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm8 2c0 2.21-.9 4.21-2.35 5.65l1.42 1.42C20.88 17.26 22 14.76 22 12s-1.12-5.26-2.93-7.07l-1.42 1.42C19.1 7.79 20 9.79 20 12zM6.35 6.35L4.93 4.93C3.12 6.74 2 9.24 2 12s1.12 5.26 2.93 7.07l1.42-1.42C4.9 16.21 4 14.21 4 12s.9-4.21 2.35-5.65z"/></symbol>
+    <symbol id="ic-analytics" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></symbol>
+    <symbol id="ic-today" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></symbol>
+    <symbol id="ic-range" viewBox="0 0 24 24"><path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></symbol>
+    <symbol id="ic-month" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM7 12h4v4H7z"/></symbol>
+    <symbol id="ic-sparkle" viewBox="0 0 24 24"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></symbol>
+    <symbol id="ic-db" viewBox="0 0 24 24"><path d="M12 3C7.58 3 4 4.79 4 7v10c0 2.21 3.59 4 8 4s8-1.79 8-4V7c0-2.21-3.58-4-8-4zm6 14c0 .5-2.13 2-6 2s-6-1.5-6-2v-2.23c1.61.78 3.72 1.23 6 1.23s4.39-.45 6-1.23V17zm0-4.55c-1.3.95-3.58 1.55-6 1.55s-4.7-.6-6-1.55V9.64c1.47.83 3.61 1.36 6 1.36s4.53-.53 6-1.36v2.81zM12 9C8.13 9 6 7.5 6 7s2.13-2 6-2 6 1.5 6 2-2.13 2-6 2z"/></symbol>
+    <symbol id="ic-settings" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
+    <symbol id="ic-swap" viewBox="0 0 24 24"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></symbol>
+    <symbol id="ic-clock" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></symbol>
+    <symbol id="ic-bolt" viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></symbol>
+    <symbol id="ic-offline-bolt" viewBox="0 0 24 24"><path d="M12 2.02c-5.51 0-9.98 4.47-9.98 9.98s4.47 9.98 9.98 9.98 9.98-4.47 9.98-9.98S17.51 2.02 12 2.02zM11.48 20v-6.26H8L13 4v6.26h3.35L11.48 20z"/></symbol>
+    <symbol id="ic-flash" viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></symbol>
+    <symbol id="ic-eco" viewBox="0 0 24 24"><path d="M6.05 8.05c-2.73 2.73-2.73 7.15-.02 9.88 1.47-3.4 4.09-6.24 7.36-7.93-2.77 2.34-4.71 5.61-5.39 9.32 2.6 1.23 5.8.78 7.95-1.37C19.43 14.47 20 4 20 4S9.53 3.43 6.05 8.05z"/></symbol>
+    <symbol id="ic-bulb" viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></symbol>
+    <symbol id="ic-battery" viewBox="0 0 24 24"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4zM11 20v-5.5H9L13 7v5.5h2L11 20z"/></symbol>
+    <symbol id="ic-thermo" viewBox="0 0 24 24"><path d="M15 13V5c0-1.66-1.34-3-3-3S9 3.34 9 5v8c-1.21.91-2 2.37-2 4 0 2.76 2.24 5 5 5s5-2.24 5-5c0-1.63-.79-3.09-2-4zm-4-2V5c0-.55.45-1 1-1s1 .45 1 1v1h-1v1h1v2h-1v1h1v1h-2z"/></symbol>
+    <symbol id="ic-sun" viewBox="0 0 24 24"><path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z"/></symbol>
+    <symbol id="ic-speed" viewBox="0 0 24 24"><path d="M20.38 8.57l-1.23 1.85a8 8 0 01-.22 7.58H5.07A8 8 0 0115.58 6.85l1.85-1.23A10 10 0 003.35 19a2 2 0 001.72 1h13.85a2 2 0 001.74-1 10 10 0 00-.27-10.44zm-9.79 6.84a2 2 0 002.83 0l5.66-8.49-8.49 5.66a2 2 0 000 2.83z"/></symbol>
+    <symbol id="ic-solar" viewBox="0 0 24 24"><path d="M4 15h16l-2.2-8H6.2L4 15zm3.7-6h2.3v2H7.2l.5-2zm4.3 0h2.3l.5 2H12V9zm-5.3 4l.3-1h3v1H6.7zm5.3 0v-1h3l.3 1H12zM11 16h2v3h3v2H8v-2h3v-3zM2 3h2v3H2V3zm18 0h2v3h-2V3z"/></symbol>
+  </defs>
+</svg>
+
+<!-- ================= VIEW 1 : CONNECT ================= -->
+<div id="view-connect">
+  <div class="main">
+
+    <!-- Left column -->
+    <section class="col-left" aria-label="Intro and connection form">
+      <div class="intro">
+        <h1>Connect Your AI Solar Simulation Model</h1>
+        <p>Link a live external solar panel simulation to stream electrical telemetry, inspect historical performance, and run AI-powered energy yield predictions.</p>
+      </div>
+
+      <article class="card conn-card">
+        <header class="conn-head">
+          <div class="conn-title">
+            <svg class="hub" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="2.2"/>
+              <circle cx="12" cy="3.5" r="1.6"/><circle cx="4.6" cy="7.8" r="1.6"/><circle cx="19.4" cy="7.8" r="1.6"/>
+              <circle cx="4.6" cy="16.2" r="1.6"/><circle cx="19.4" cy="16.2" r="1.6"/><circle cx="12" cy="20.5" r="1.6"/>
+              <path d="M12 5.1v4.7M6 8.7l4.1 2.4M18 8.7l-4.1 2.4M6 15.3l4.1-2.4M18 15.3l-4.1-2.4M12 14.2v4.7"/>
+            </svg>
+            <div>
+              <h2>Simulation Endpoint Configuration</h2>
+              <p>Genuine browser-level verification with CORS and schema inspection</p>
+            </div>
+          </div>
+          <span class="tag">REST / WSS</span>
+        </header>
+
+        <form id="connect-form" novalidate>
+          <div class="field">
+            <label for="sim-url">Enter AI Solar Simulation Live URL</label>
+            <div class="input-wrap">
+              <svg class="i" aria-hidden="true"><use href="#ic-link"/></svg>
+              <input id="sim-url" name="Enter ai simulated live url" type="text" inputmode="url" autocomplete="off" placeholder="https://your-solar-model.example/api/telemetry">
+            </div>
+            <p class="hint">Must expose a CORS-enabled JSON REST API or WebSocket stream with voltage, current, power, and irradiance fields.</p>
+          </div>
+          <div class="btn-row">
+            <button type="submit" id="btn-connect" class="btn btn-primary">
+              <svg class="i" aria-hidden="true"><use href="#ic-plug"/></svg><span>Connect Simulation</span>
+            </button>
+            <button type="button" id="btn-verify" class="btn btn-secondary">
+              <svg class="i" aria-hidden="true"><use href="#ic-verified"/></svg><span>Verify Connection</span>
+            </button>
+          </div>
+        </form>
+
+        <footer class="conn-foot">
+          <div class="note">
+            <svg class="i" aria-hidden="true"><use href="#ic-flask"/></svg>
+            <span>No live model URL yet? Preview with clearly labeled sample data.</span>
+          </div>
+          <button type="button" id="btn-demo" class="btn btn-link">
+            <span>Launch Demo Dashboard</span>
+            <svg class="i" aria-hidden="true"><use href="#ic-arrow"/></svg>
+          </button>
+        </footer>
+      </article>
+    </section>
+
+    <!-- Right column -->
+    <aside class="col-right" aria-label="Live verification telemetry and status matrix">
+      <article class="card status-card">
+        <h2>Connection Telemetry</h2>
+        <div class="tiles">
+          <div class="tile"><span class="lbl">Connection Status</span><span class="val" id="t-status">Disconnected</span></div>
+          <div class="tile"><span class="lbl">Last Connection Time</span><span class="val mono" id="t-time">--:--:--</span></div>
+          <div class="tile"><span class="lbl">Data Availability</span><span class="val dim" id="t-data">Not Verified</span></div>
+          <div class="tile"><span class="lbl">Protocol Status</span><span class="val mono cy" id="t-proto">Idle</span></div>
+        </div>
+        <div class="pipeline">
+          <h3>Verification Pipeline</h3>
+          <ul>
+            <li id="p1"><span class="l"><svg class="i"><use href="#ic-circle"/></svg>1. URL Format &amp; Protocol Check</span><span class="st">Pending</span></li>
+            <li id="p2"><span class="l"><svg class="i"><use href="#ic-circle"/></svg>2. Live Endpoint Reachability</span><span class="st">Pending</span></li>
+            <li id="p3"><span class="l"><svg class="i"><use href="#ic-circle"/></svg>3. Browser CORS &amp; Interface Access</span><span class="st">Pending</span></li>
+            <li id="p4"><span class="l"><svg class="i"><use href="#ic-circle"/></svg>4. Solar Sensor Payload Validation</span><span class="st">Pending</span></li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="policy">
+        <h3><svg class="i" aria-hidden="true"><use href="#ic-shield"/></svg>Security &amp; Integration Policy</h3>
+        <p>SolarSense AI performs genuine client-side requests without bypassing CORS, authentication, or browser security policies. If your simulation serves HTML pages only or blocks cross-origin requests, enable CORS headers or expose a JSON/WebSocket telemetry endpoint.</p>
+      </article>
+    </aside>
+  </div>
+</div>
+
+<!-- ================= VIEW 2 : DASHBOARD ================= -->
+<div id="view-dashboard" class="hidden">
+  <aside class="sidebar" aria-label="Persistent navigation sidebar">
+    <div>
+      <div class="brand">
+        <div class="logo"><svg class="i"><use href="#ic-solar"/></svg></div>
+        <div><div class="n">SolarSense AI</div><div class="s">Telemetry Suite</div></div>
+      </div>
+      <nav aria-label="Dashboard sections">
+        <button data-page="overview" data-page="settings" data-page="data" data-page="health" data-page="ai" data-page="monthly" data-page="weekly" data-page="daily" data-page="analytics" data-page="live" data-page="overview" class="active" type="button"><svg class="i"><use href="#ic-dashboard"/></svg>Overview</button>
+        <button data-page="live" type="button"><svg class="i"><use href="#ic-sensors"/></svg>Live Monitoring</button>
+        <button data-page="analytics" type="button"><svg class="i"><use href="#ic-analytics"/></svg>Energy Analytics</button>
+        <button data-page="daily" type="button"><svg class="i"><use href="#ic-today"/></svg>Daily Reports</button>
+        <button data-page="weekly" type="button"><svg class="i"><use href="#ic-range"/></svg>Weekly Reports</button>
+        <button data-page="monthly" type="button"><svg class="i"><use href="#ic-month"/></svg>Monthly Reports</button>
+        <button data-page="ai" type="button"><svg class="i"><use href="#ic-sparkle"/></svg>AI Predictions</button>
+        <button data-page="health" type="button"><svg class="i"><use href="#ic-shield"/></svg>System Health</button>
+        <button data-page="data" type="button"><svg class="i"><use href="#ic-db"/></svg>Data Management</button>
+        <button data-page="settings" type="button"><svg class="i"><use href="#ic-settings"/></svg>Settings</button>
+      </nav>
+    </div>
+    <div class="side-foot">
+      <button type="button" id="btn-source">Simulation Source<svg class="i s16"><use href="#ic-swap"/></svg></button>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div>
+        <h1 id="ttl">Overview</h1>
+        <p id="sub">PV Array Alpha · 12.4 kWp Monocrystalline String</p>
+      </div>
+      <div class="top-right">
+        <span class="badge"><i></i>Demo Mode (Sample Data)</span>
+        <span class="updated"><svg class="i s16"><use href="#ic-clock"/></svg><span id="upd">Updated 22:00:14</span></span>
+      </div>
+    </header>
+
+    <main class="panels" id="pg-overview">
+      <section class="metrics" aria-label="Section 1: Overview">
+
+        <article class="card metric">
+          <div class="m-head"><h2 class="m-title"><svg class="i c-cyan"><use href="#ic-bolt"/></svg><span>Solar Panel Voltage</span></h2><span id="v-d" class="delta c-green">+2.4%</span></div>
+          <div class="m-val"><b id="v-v">412.6</b><u>V</u></div>
+          <div class="m-foot"><span id="v-p">Prev: 402.9 V</span><span id="v-t">22:00:14</span></div>
+        </article>
+
+        <article class="card metric">
+          <div class="m-head"><h2 class="m-title"><svg class="i c-cyan"><use href="#ic-offline-bolt"/></svg><span>Solar Panel Current</span></h2><span id="i-d" class="delta c-green">+4.1%</span></div>
+          <div class="m-val"><b id="i-v">18.42</b><u>A</u></div>
+          <div class="m-foot"><span id="i-p">Prev: 17.69 A</span><span id="i-t">22:00:14</span></div>
+        </article>
+
+        <article class="card metric">
+          <div class="m-head"><h2 class="m-title"><svg class="i c-green"><use href="#ic-flash"/></svg><span>Solar Panel Power</span></h2><span id="p-d" class="delta c-green">+6.6%</span></div>
+          <div class="m-val"><b id="p-v" class="c-green">7,600</b><u>W</u></div>
+          <div class="m-foot"><span id="p-p">Prev: 7,127 W</span><span id="p-t">22:00:14</span></div>
+        </article>
+
+        <article class="card metric">
+          <div class="m-head"><h2 class="m-title"><svg class="i c-green"><use href="#ic-eco"/></svg><span>Total Energy Generated</span></h2><span id="gen-d" class="delta c-green">+8.2%</span></div>
+          <div class="m-val"><b id="gen-v">48.72</b><u>kWh</u></div>
+          <div class="m-foot"><span id="gen-p">Prev: 45.03 kWh</span><span id="gen-t">22:00:14</span></div>
+        </article>
+
+        <article class="card metric">
+          <div class="m-head"><h2 class="m-title"><svg class="i c-cyan"><use href="#ic-bulb"/></svg><span>Energy Consumed</span></h2><span id="cons-d" class="delta c-cyan">-1.8%</span></div>
+          <div class="m-val"><b id="cons-v">31.45</b><u>kWh</u></div>
+          <div class="m-foot"><span id="cons-p">Prev: 32.02 kWh</span><span id="cons-t">22:00:14</span></div>
+        </article>
+
+        <article class="card metric">
+          <div class="m-head"><h2 class="m-title"><svg class="i c-green"><use href="#ic-battery"/></svg><span>Battery Energy Stored</span></h2><span id="batt-d" class="delta c-green">84% SOC</span></div>
+          <div class="m-val"><b id="batt-v">11.34</b><u>kWh</u></div>
+          <div class="m-foot"><span id="batt-p">Prev: 10.60 kWh</span><span id="batt-t">22:00:14</span></div>
+        </article>
+
+        <article class="card metric">
+          <div class="m-head"><h2 class="m-title"><svg class="i c-amber"><use href="#ic-thermo"/></svg><span>Panel Temperature</span></h2><span id="t-d" class="delta c-amber">+1.2 °C</span></div>
+          <div class="m-val"><b id="t-v">41.8</b><u>°C</u></div>
+          <div class="m-foot"><span id="t-p">Prev: 40.6 °C</span><span id="t-t">22:00:14</span></div>
+        </article>
+
+        <article class="card metric">
+          <div class="m-head"><h2 class="m-title"><svg class="i c-amber"><use href="#ic-sun"/></svg><span>Sunlight Intensity</span></h2><span id="g-d" class="delta c-green">+5.3%</span></div>
+          <div class="m-val"><b id="g-v">842</b><u>W/m²</u></div>
+          <div class="m-foot"><span id="g-p">Prev: 799 W/m²</span><span id="g-t">22:00:14</span></div>
+        </article>
+
+        <article class="card metric">
+          <div class="m-head"><h2 class="m-title"><svg class="i c-green"><use href="#ic-speed"/></svg><span>System Efficiency</span></h2><span id="eff-d" class="delta c-green">+0.4%</span></div>
+          <div class="m-val"><b id="eff-v" class="c-green">21.4</b><u>%</u></div>
+          <div class="m-foot"><span id="eff-p">Prev: 21.0%</span><span id="eff-t">22:00:14</span></div>
+        </article>
+      </section>
+
+      <article class="card chart-card">
+        <header class="chart-head">
+          <div>
+            <h2>Power Output vs. Sunlight Intensity</h2>
+            <p>Intraday generation curve with clear-sky AI baseline</p>
+          </div>
+          <div class="legend">
+            <div class="c-green"><i style="background:var(--green)"></i>Power (W)</div>
+            <div class="c-cyan"><i style="background:var(--cyan)"></i>Irradiance (W/m²)</div>
+          </div>
+        </header>
+        <svg class="chart" viewBox="0 0 910 224" role="img" aria-label="Power output versus sunlight intensity area chart">
+          <defs>
+            <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#4edea3" stop-opacity=".38"/>
+              <stop offset="1" stop-color="#4edea3" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <g stroke="#2a3040" stroke-width="1" stroke-dasharray="3 5">
+            <line x1="88.45" y1="40.7" x2="841.9" y2="40.7"/>
+            <line x1="88.45" y1="101.8" x2="841.9" y2="101.8"/>
+            <line x1="88.45" y1="162.9" x2="841.9" y2="162.9"/>
+          </g>
+          <polygon id="ch-area" fill="url(#areaFill)" points="88.45,183.3 172.15,166.7 255.85,130.4 339.55,84.2 423.25,49.2 506.95,36.65 590.65,59.2 674.35,96.7 758.05,143 841.9,176.8 841.9,193.45 88.45,193.45"/>
+          <polyline id="ch-power" fill="none" stroke="#4edea3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="88.45,183.3 172.15,166.7 255.85,130.4 339.55,84.2 423.25,49.2 506.95,36.65 590.65,59.2 674.35,96.7 758.05,143 841.9,176.8"/>
+          <polyline id="ch-irr" fill="none" stroke="#4cd7f6" stroke-width="1.8" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round" points="88.45,176.8 172.15,161.8 255.85,121.8 339.55,89.3 423.25,59.3 506.95,46.84 590.65,61.8 674.35,96.8 758.05,150.6 841.9,179.3"/>
+          <circle id="ch-dot" cx="-20" cy="-20" r="4.5" fill="#4edea3" stroke="#0d1322" stroke-width="2"/>
+          <g fill="#bbcabf" font-family="'Reddit Mono',monospace" font-size="11.2">
+            <text x="88.45" y="213">06:00</text>
+            <text x="251.36" y="213">09:00</text>
+            <text x="414.27" y="213">12:00</text>
+            <text x="577.18" y="213">15:00</text>
+            <text x="740.09" y="213">18:00</text>
+          </g>
+        </svg>
+      </article>
+    </main>
+    <main class="panels hidden" id="pages"></main>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxwRuzCQa5bWeXrYWrGnDvzxJ5oMUZERh8tT_04ZW34Q4b71bU17PNaleO1USwgIBQ/exec";
+
+  var form = document.getElementById("connect-form");
+  var input = document.getElementById("sim-url");
+  var btnConnect = document.getElementById("btn-connect");
+  var btnVerify = document.getElementById("btn-verify");
+  var btnDemo = document.getElementById("btn-demo");
+  var btnSource = document.getElementById("btn-source");
+  var viewConnect = document.getElementById("view-connect");
+  var viewDash = document.getElementById("view-dashboard");
+  var toast = document.getElementById("toast");
+  var toastTimer;
+
+
+  /* ---------- Live demo simulation (all values are calculated) ---------- */
+  var sim = (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var PANEL_AREA = 42.18, BATT_CAP = 13.5, STEP_MIN = 3, TICK_MS = 3000;
+    var V_REF = 412.6, I_REF = 18.42, G_REF = 842, T_REF = 41.8;
+    var timer = null, hist = [], hooks = {};
+
+    function rnd(a) { return (Math.random() * 2 - 1) * a; }
+    function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+
+    var state = {
+      h: 11.8, cloud: 0.98,
+      gen: 48.72, cons: 31.45, batt: 11.34,
+      prev: { v: 402.9, i: 17.69, p: 7127, gen: 45.03, cons: 32.02, batt: 10.60, t: 40.6, g: 799, eff: 21.0 },
+      cur:  { v: 412.6, i: 18.42, p: 7600, gen: 48.72, cons: 31.45, batt: 11.34, t: 41.8, g: 842, eff: 21.4 }
+    };
+
+    /* Solar model: irradiance -> temperature -> voltage, current -> power */
+    function irr(h, c) { var s = Math.sin(Math.PI * (h - 6) / 13); return s > 0 ? 860 * s * c : 0; }
+    function ambient(h) { return 26 + 8 * Math.sin(Math.PI * (h - 8) / 12); }
+    function model(h, c, noisy) {
+      var g = irr(h, c);
+      if (noisy) g = Math.max(0, g * (1 + rnd(0.01)));
+      var t = ambient(h) + g * 0.013;
+      var v = V_REF * (1 + 0.08 * Math.log(Math.max(g, 20) / G_REF)) * (1 - 0.0034 * (t - T_REF));
+      var i = I_REF * (g / G_REF) * (1 + 0.0005 * (t - T_REF));
+      if (noisy) v += rnd(1.2);
+      return { g: g, t: t, v: v, i: i, p: v * i };
+    }
+
+    function clock() { return new Date().toLocaleTimeString("en-GB", { hour12: false }); }
+    function pct(cur, prev) { return prev ? (cur - prev) / prev * 100 : 0; }
+    function sgn(n, d, unit) { return (n >= 0 ? "+" : "-") + Math.abs(n).toFixed(d) + unit; }
+    function setDelta(id, text, neg) {
+      var el = $(id);
+      el.textContent = text;
+      if (neg !== null) el.className = "delta " + (neg ? "c-cyan" : "c-green");
+    }
+
+    function render() {
+      var c = state.cur, p = state.prev, now = clock();
+      $("v-v").textContent = c.v.toFixed(1);       $("v-p").textContent = "Prev: " + p.v.toFixed(1) + " V";
+      $("i-v").textContent = c.i.toFixed(2);       $("i-p").textContent = "Prev: " + p.i.toFixed(2) + " A";
+      $("p-v").textContent = Math.round(c.p).toLocaleString("en-US");
+      $("p-p").textContent = "Prev: " + Math.round(p.p).toLocaleString("en-US") + " W";
+      $("gen-v").textContent = c.gen.toFixed(2);   $("gen-p").textContent = "Prev: " + p.gen.toFixed(2) + " kWh";
+      $("cons-v").textContent = c.cons.toFixed(2); $("cons-p").textContent = "Prev: " + p.cons.toFixed(2) + " kWh";
+      $("batt-v").textContent = c.batt.toFixed(2); $("batt-p").textContent = "Prev: " + p.batt.toFixed(2) + " kWh";
+      $("t-v").textContent = c.t.toFixed(1);       $("t-p").textContent = "Prev: " + p.t.toFixed(1) + " \u00b0C";
+      $("g-v").textContent = Math.round(c.g);      $("g-p").textContent = "Prev: " + Math.round(p.g) + " W/m\u00b2";
+      $("eff-v").textContent = c.eff.toFixed(1);   $("eff-p").textContent = "Prev: " + p.eff.toFixed(1) + "%";
+
+      var d;
+      d = pct(c.v, p.v);       setDelta("v-d",   sgn(d, 1, "%"), d < 0);
+      d = pct(c.i, p.i);       setDelta("i-d",   sgn(d, 1, "%"), d < 0);
+      d = pct(c.p, p.p);       setDelta("p-d",   sgn(d, 1, "%"), d < 0);
+      d = pct(c.gen, p.gen);   setDelta("gen-d", sgn(d, 1, "%"), d < 0);
+      d = pct(c.cons, p.cons); setDelta("cons-d", sgn(d, 1, "%"), d < 0);
+      setDelta("batt-d", Math.round(c.batt / BATT_CAP * 100) + "% SOC", null);
+      setDelta("t-d",   sgn(c.t - p.t, 1, " \u00b0C"), null);
+      d = pct(c.g, p.g);       setDelta("g-d",   sgn(d, 1, "%"), d < 0);
+      setDelta("eff-d", sgn(c.eff - p.eff, 1, "%"), (c.eff - p.eff) < 0);
+
+      ["v","i","p","gen","cons","batt","t","g","eff"].forEach(function (k) { $(k + "-t").textContent = now; });
+      $("upd").textContent = "Updated " + now;
+      renderChart();
+    }
+
+    /* Chart: full-day curves from the same model + a live dot at the current simulated time */
+    function renderChart() {
+      var X0 = 88.45, W = 753.45, BASE = 193.45, pts = [], irrPts = [], k, h, m, x;
+      for (k = 0; k <= 13; k++) {
+        h = 6 + k; m = model(h, state.cloud, false);
+        x = X0 + (h - 6) / 13 * W;
+        pts.push(x.toFixed(2) + "," + (BASE - clamp(m.p, 0, 9000) * (156.8 / 7600)).toFixed(2));
+        irrPts.push(x.toFixed(2) + "," + (BASE - clamp(m.g, 0, 1000) * (146.6 / 842)).toFixed(2));
+      }
+      $("ch-power").setAttribute("points", pts.join(" "));
+      $("ch-irr").setAttribute("points", irrPts.join(" "));
+      $("ch-area").setAttribute("points", pts.join(" ") + " " + (X0 + W).toFixed(2) + "," + BASE + " " + X0 + "," + BASE);
+      var dx = X0 + (state.h - 6) / 13 * W;
+      $("ch-dot").setAttribute("cx", dx.toFixed(2));
+      $("ch-dot").setAttribute("cy", (BASE - clamp(state.cur.p, 0, 9000) * (156.8 / 7600)).toFixed(2));
+    }
+
+    function tick() {
+      var s = state, dt = STEP_MIN / 60, k;
+      s.prev = {}; for (k in s.cur) s.prev[k] = s.cur[k];
+
+      s.h += dt;
+      if (s.h >= 19) { s.h = 6; s.gen = 0; s.cons = 0; }       /* new simulated day */
+      s.cloud = clamp(s.cloud + rnd(0.02), 0.9, 1);
+
+      var m = model(s.h, s.cloud, true);
+      var pkW = m.p / 1000;
+      var load = Math.max(0.8, 2.5 + 1.5 * Math.sin(Math.PI * (s.h - 6) / 13) + rnd(0.2));  /* kW */
+
+      s.gen  += pkW * dt;                                      /* kWh generated */
+      s.cons += load * dt;                                     /* kWh consumed  */
+      var net = pkW - load;                                    /* surplus (+) / deficit (-) */
+      s.batt = clamp(s.batt + (net > 0 ? net * 0.95 : net / 0.95) * dt, 0, BATT_CAP);
+
+      s.cur = {
+        v: m.v, i: m.i, p: m.p, g: m.g, t: m.t,
+        gen: s.gen, cons: s.cons, batt: s.batt,
+        eff: m.g > 5 ? m.p / (m.g * PANEL_AREA) * 100 : 0      /* P / (G x panel area) */
+      };
+      hist.push({ lbl: clock(), v: s.cur.v, i: s.cur.i, p: s.cur.p, g: s.cur.g, t: s.cur.t, eff: s.cur.eff, batt: s.cur.batt });
+      if (hist.length > 300) hist.shift();
+      render();
+      if (hooks.tick) hooks.tick();
+    }
+
+    function seedHist() {
+      for (var k = 40; k > 0; k--) {
+        var m = model(state.h - k * STEP_MIN / 60, state.cloud, true);
+        hist.push({ lbl: "--:--:--", v: m.v, i: m.i, p: m.p, g: m.g, t: m.t, eff: m.g > 5 ? m.p / (m.g * PANEL_AREA) * 100 : 0, batt: state.batt });
+      }
+    }
+
+    return {
+      start: function () { if (!timer) timer = setInterval(tick, TICK_MS); },
+      stop: function () { clearInterval(timer); timer = null; },
+      setTick: function (ms) { TICK_MS = ms; if (timer) { clearInterval(timer); timer = setInterval(tick, TICK_MS); } },
+      tickMs: function () { return TICK_MS; },
+      init: function () { seedHist(); renderChart(); },
+      get: function () { return { state: state, hist: hist, model: model, hooks: hooks, area: PANEL_AREA, cap: BATT_CAP }; }
+    };
+  })();
+  sim.init();
+
+  /* ---------- Extra pages built on the same simulated data ---------- */
+  var Pages = (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var S = sim.get(), main = $("pages"), ov = $("pg-overview"), cur = "overview";
+    var cfg = { tempWarn: 55, effWarn: 19 };
+    var T = {
+      overview: ["Overview", "PV Array Alpha · 12.4 kWp Monocrystalline String"],
+      live: ["Live Monitoring", "Real-time telemetry stream from the demo simulation"],
+      analytics: ["Energy Analytics", "Generation, consumption and self-use for PV Array Alpha"],
+      daily: ["Daily Reports", "Last 7 days of production and consumption"],
+      weekly: ["Weekly Reports", "Last 8 weeks, totals per week"],
+      monthly: ["Monthly Reports", "Last 6 months, totals per month"],
+      ai: ["AI Predictions", "7-day energy yield forecast from the clear-sky AI baseline"],
+      health: ["System Health", "Live status of array, battery, sensors and inverter"],
+      data: ["Data Management", "Stored readings, exports and retention"],
+      settings: ["Settings", "Demo simulation preferences"]
+    };
+
+    /* deterministic history */
+    function seed(d) { var x = Math.sin(d * 12.9898) * 43758.5453; return x - Math.floor(x); }
+    function load(h) { return 2.5 + 1.5 * Math.sin(Math.PI * (h - 6) / 13); }
+    function dayC(c, dt) {
+      var o = { d: dt, gen: 0, cons: 0, pk: 0, pg: 0, e: 0, n: 0 }, h, m;
+      for (h = 6; h <= 19; h += 0.25) {
+        m = S.model(h, c, false);
+        o.gen += m.p / 1000 * 0.25; o.cons += load(h) * 0.25;
+        o.pk = Math.max(o.pk, m.p); o.pg = Math.max(o.pg, m.g);
+        if (m.g > 5) { o.e += m.p / (m.g * S.area) * 100; o.n++; }
+      }
+      o.eff = o.e / o.n; o.exp = Math.max(0, o.gen - o.cons); return o;
+    }
+    function days(n) {
+      var a = [], d; for (d = n - 1; d >= 0; d--) a.push(dayC(0.55 + 0.45 * seed(d + 1), new Date(Date.now() - d * 864e5)));
+      return a;
+    }
+    function agg(a, size) {
+      var r = [], i, j, g;
+      for (i = 0; i + size <= a.length; i += size) {
+        g = { gen: 0, cons: 0, exp: 0, pk: 0, eff: 0, d: a[i + size - 1].d };
+        for (j = i; j < i + size; j++) { g.gen += a[j].gen; g.cons += a[j].cons; g.exp += a[j].exp; g.pk = Math.max(g.pk, a[j].pk); g.eff += a[j].eff / size; }
+        r.push(g);
+      }
+      return r;
+    }
+    var dl = function (d) { return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }); };
+    var ml = function (d) { return d.toLocaleDateString("en-GB", { month: "short", year: "numeric" }); };
+    var f = function (x, n) { return x.toFixed(n); };
+    var W = function (x) { return Math.round(x).toLocaleString("en-US"); };
+
+    /* components */
+    function card(t, sub, body) { return '<article class="card"><h2 class="pg-h">' + t + "</h2>" + (sub ? '<p class="pg-s">' + sub + "</p>" : "") + body + "</article>"; }
+    function kpi(t, v, u, cl) { return '<article class="card metric"><div class="m-head"><h2 class="m-title">' + t + '</h2></div><div class="m-val"><b class="' + (cl || "") + '">' + v + "</b><u>" + u + "</u></div></article>"; }
+    function kpis(a) { return '<section class="metrics">' + a.join("") + "</section>"; }
+    function table(h, rows) {
+      return '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + h.map(function (x) { return "<th>" + x + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        rows.map(function (r) { return "<tr>" + r.map(function (x) { return "<td>" + x + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+    }
+    function bars(a, b, lab) {
+      var Wd = 600, H = 220, L = 6, B = 26, n = a.length, bw = (Wd - L) / n, mx = Math.max.apply(0, a.concat(b || [0])) * 1.1 || 1, k = (H - B - 8) / mx, s = "", i, w = b ? bw * 0.36 : bw * 0.6, step = Math.ceil(n / 8);
+      for (i = 1; i < 4; i++) s += '<line x1="0" x2="' + Wd + '" y1="' + (H - B - i * (H - B - 8) / 3) + '" y2="' + (H - B - i * (H - B - 8) / 3) + '" stroke="#2a3040" stroke-dasharray="3 5"/>';
+      for (i = 0; i < n; i++) {
+        var x = L + i * bw + (bw - (b ? w * 2 + 2 : w)) / 2;
+        s += '<rect x="' + x + '" y="' + (H - B - a[i] * k) + '" width="' + w + '" height="' + a[i] * k + '" rx="3" fill="#4edea3"/>';
+        if (b) s += '<rect x="' + (x + w + 2) + '" y="' + (H - B - b[i] * k) + '" width="' + w + '" height="' + b[i] * k + '" rx="3" fill="#4cd7f6"/>';
+        if (i % step === 0) s += '<text x="' + (L + i * bw + bw / 2) + '" y="' + (H - 8) + '" text-anchor="middle" fill="#bbcabf" font-family="Reddit Mono,monospace" font-size="10.5">' + lab[i] + "</text>";
+      }
+      return '<svg class="ch" viewBox="0 0 ' + Wd + " " + H + '">' + s + "</svg>";
+    }
+    function line(series, lab) {
+      var Wd = 600, H = 200, L = 8, B = 24, mx = 0, s = "", i;
+      series.forEach(function (z) { mx = Math.max(mx, Math.max.apply(0, z.v)); }); mx = mx * 1.1 || 1;
+      for (i = 1; i < 4; i++) s += '<line x1="0" x2="' + Wd + '" y1="' + (H - B - i * (H - B - 8) / 3) + '" y2="' + (H - B - i * (H - B - 8) / 3) + '" stroke="#2a3040" stroke-dasharray="3 5"/>';
+      series.forEach(function (z) {
+        var n = z.v.length, pts = z.v.map(function (v, j) { return (L + j * (Wd - 2 * L) / (n - 1)).toFixed(1) + "," + (H - B - v / mx * (H - B - 8)).toFixed(1); }).join(" ");
+        s += '<polyline points="' + pts + '" fill="none" stroke="' + z.c + '" stroke-width="2.2" stroke-linejoin="round"' + (z.dash ? ' stroke-dasharray="5 4"' : "") + "/>";
+      });
+      [0, Math.floor(lab.length / 2), lab.length - 1].forEach(function (j, q) {
+        s += '<text x="' + (L + j * (Wd - 2 * L) / (lab.length - 1)) + '" y="' + (H - 6) + '" text-anchor="' + ["start", "middle", "end"][q] + '" fill="#bbcabf" font-family="Reddit Mono,monospace" font-size="10.5">' + lab[j] + "</text>";
+      });
+      return '<svg class="ch" viewBox="0 0 ' + Wd + " " + H + '">' + s + "</svg>";
+    }
+    function legend(a, b) { return '<div class="legend" style="margin-top:12px"><div class="c-green"><i style="background:var(--green)"></i>' + a + '</div><div class="c-cyan"><i style="background:var(--cyan)"></i>' + b + "</div></div>"; }
+    var hours = function () { var a = [], h; for (h = 6; h <= 19; h++) a.push(h); return a; };
+    var hl = function (h) { return (h < 10 ? "0" : "") + h + ":00"; };
+
+    /* pages */
+    var P = {
+      live: function () {
+        var H = S.hist.slice(-40), c = S.state.cur, last = S.hist.slice(-8).reverse();
+        return kpis([kpi("Power", W(c.p), "W", "c-green"), kpi("Voltage", f(c.v, 1), "V"), kpi("Current", f(c.i, 2), "A")]) +
+          '<div class="pg-grid">' + card("Power Output (W)", "Last " + H.length + " readings", line([{ v: H.map(function (x) { return x.p; }), c: "#4edea3" }], H.map(function (x, i) { return i; }))) +
+          card("Irradiance (W/m²)", "Last " + H.length + " readings", line([{ v: H.map(function (x) { return x.g; }), c: "#4cd7f6" }], H.map(function (x, i) { return i; }))) + "</div>" +
+          card("Latest Readings", "Newest first", table(["Time", "Voltage", "Current", "Power", "Irradiance", "Temp", "Eff."],
+            last.map(function (x) { return [x.lbl, f(x.v, 1) + " V", f(x.i, 2) + " A", W(x.p) + " W", W(x.g) + " W/m²", f(x.t, 1) + " °C", f(x.eff, 1) + "%"]; })));
+      },
+      analytics: function () {
+        var hs = hours(), g = hs.map(function (h) { return S.model(h, S.state.cloud, false).p / 1000; }), u = hs.map(load), d = days(14), c = S.state.cur;
+        var tg = g.reduce(function (a, b) { return a + b; }, 0), tu = u.reduce(function (a, b) { return a + b; }, 0), self = hs.reduce(function (a, h, i) { return a + Math.min(g[i], u[i]); }, 0);
+        return kpis([kpi("Self-Consumption", f(self / tg * 100, 1), "%", "c-green"), kpi("Net Export Today", f(Math.max(0, tg - tu), 1), "kWh"), kpi("Performance Ratio", f(c.eff / 22 * 100, 1), "%")]) +
+          card("Hourly Generation vs. Consumption", "Today's modeled profile (kW)", bars(g, u, hs.map(hl)) + legend("Generation", "Consumption")) +
+          card("14-Day Generation Trend", "kWh per day", bars(d.map(function (x) { return x.gen; }), null, d.map(function (x) { return dl(x.d); })));
+      },
+      daily: function () {
+        var d = days(7), r = d.slice().reverse();
+        return card("Daily Production", "kWh per day", bars(d.map(function (x) { return x.gen; }), d.map(function (x) { return x.cons; }), d.map(function (x) { return dl(x.d); })) + legend("Generated", "Consumed")) +
+          card("Daily Report", "", table(["Date", "Generated", "Consumed", "Exported", "Peak Power", "Peak Irradiance", "Efficiency"],
+            r.map(function (x) { return [dl(x.d), f(x.gen, 1) + " kWh", f(x.cons, 1) + " kWh", f(x.exp, 1) + " kWh", W(x.pk) + " W", W(x.pg) + " W/m²", f(x.eff, 1) + "%"]; })));
+      },
+      weekly: function () {
+        var w = agg(days(56), 7), r = w.slice().reverse();
+        return card("Weekly Production", "kWh per week", bars(w.map(function (x) { return x.gen; }), w.map(function (x) { return x.cons; }), w.map(function (x) { return dl(x.d); })) + legend("Generated", "Consumed")) +
+          card("Weekly Report", "", table(["Week ending", "Generated", "Consumed", "Exported", "Peak Power", "Avg. Efficiency"],
+            r.map(function (x) { return [dl(x.d), f(x.gen, 1) + " kWh", f(x.cons, 1) + " kWh", f(x.exp, 1) + " kWh", W(x.pk) + " W", f(x.eff, 1) + "%"]; })));
+      },
+      monthly: function () {
+        var m = agg(days(180), 30), r = m.slice().reverse();
+        return card("Monthly Production", "kWh per month", bars(m.map(function (x) { return x.gen; }), m.map(function (x) { return x.cons; }), m.map(function (x) { return ml(x.d); })) + legend("Generated", "Consumed")) +
+          card("Monthly Report", "", table(["Month", "Generated", "Consumed", "Exported", "CO₂ Avoided", "Avg. Efficiency"],
+            r.map(function (x) { return [ml(x.d), W(x.gen) + " kWh", W(x.cons) + " kWh", W(x.exp) + " kWh", W(x.gen * 0.82) + " kg", f(x.eff, 1) + "%"]; })));
+      },
+      ai: function () {
+        var fc = [], k, past = days(7), err = 0;
+        for (k = 1; k <= 7; k++) fc.push(dayC(0.55 + 0.45 * seed(100 + k), new Date(Date.now() + k * 864e5)));
+        past.forEach(function (x, i) { err += Math.abs(seed(i + 50) - 0.5) * 0.08; }); err = err / past.length * 100;
+        var t = hours().map(function (h) { return S.model(h, fc[0].c, false).p; });
+        return kpis([kpi("Tomorrow's Yield", f(fc[0].gen, 1), "kWh", "c-green"), kpi("7-Day Forecast", f(fc.reduce(function (a, x) { return a + x.gen; }, 0), 0), "kWh"), kpi("Model Error (MAPE)", f(err, 1), "%")]) +
+          '<div class="pg-grid">' + card("7-Day Yield Forecast", "kWh per day", bars(fc.map(function (x) { return x.gen; }), null, fc.map(function (x) { return dl(x.d); }))) +
+          card("Tomorrow's Power Curve", "Predicted W by hour", line([{ v: t, c: "#4edea3" }, { v: t.map(function (v) { return v * 1.06; }), c: "#4cd7f6", dash: 1 }], hours().map(hl)) + legend("Forecast", "Upper bound")) + "</div>" +
+          card("Forecast Detail", "", table(["Date", "Forecast", "Range (±6%)", "Expected Peak", "Confidence"],
+            fc.map(function (x, i) { var c = Math.max(70, 96 - i * 3); return [dl(x.d), f(x.gen, 1) + " kWh", f(x.gen * 0.94, 1) + " – " + f(x.gen * 1.06, 1), W(x.pk) + " W", '<span class="pill ' + (c > 85 ? "ok" : "warn") + '">' + c + "%</span>"]; })));
+      },
+      health: function () {
+        var c = S.state.cur, soc = c.batt / S.cap * 100, lat = 40 + Math.round(seed(Math.floor(Date.now() / 3000)) * 40), inv = c.p / 8000 * 100;
+        function pill(v, okc, wc, txt) { var cl = okc ? "ok" : wc ? "warn" : "bad"; return '<span class="pill ' + cl + '">' + txt + "</span>"; }
+        var rows = [
+          ["PV Array Alpha", "Panel temperature " + f(c.t, 1) + " °C", pill(0, c.t < cfg.tempWarn - 10, c.t < cfg.tempWarn, c.t < cfg.tempWarn - 10 ? "Healthy" : c.t < cfg.tempWarn ? "Warm" : "Overheating")],
+          ["Conversion Efficiency", f(c.eff, 1) + "% (alert below " + cfg.effWarn + "%)", pill(0, c.eff >= cfg.effWarn, c.eff >= cfg.effWarn - 3, c.eff >= cfg.effWarn ? "Healthy" : c.eff >= cfg.effWarn - 3 ? "Degraded" : "Low")],
+          ["Battery Bank", f(soc, 0) + "% state of charge · " + f(c.batt, 2) + " kWh", pill(0, soc > 30, soc > 15, soc > 30 ? "Healthy" : soc > 15 ? "Low" : "Critical")],
+          ["Inverter Load", f(inv, 0) + "% of 8 kW rated", pill(0, inv < 85, inv < 100, inv < 85 ? "Normal" : inv < 100 ? "High" : "Overload")],
+          ["Sensor Link", lat + " ms latency", pill(0, lat < 70, lat < 100, lat < 70 ? "Online" : "Slow")]
+        ];
+        var score = Math.round((c.t < cfg.tempWarn ? 25 : 10) + (c.eff >= cfg.effWarn ? 25 : 12) + (soc > 30 ? 20 : 8) + (inv < 85 ? 15 : 6) + (lat < 70 ? 15 : 8));
+        return kpis([kpi("Health Score", score, "/ 100", score > 80 ? "c-green" : ""), kpi("Panel Temperature", f(c.t, 1), "°C"), kpi("Battery SOC", f(soc, 0), "%")]) +
+          card("Component Status", "Updates with every reading", table(["Component", "Reading", "Status"], rows));
+      },
+      data: function () {
+        var n = S.hist.length;
+        return kpis([kpi("Live Readings Stored", n, "rows", "c-green"), kpi("History Available", "180", "days"), kpi("Approx. Storage", f(n * 0.12 + 180 * 0.9, 1), "KB")]) +
+          card("Export & Retention", "Download the in-memory readings or clear the live buffer. Sample history is regenerated from the model.",
+            '<div class="btn-row" style="margin-top:16px"><button class="btn btn-primary" data-act="csv" type="button">Export Live Readings (CSV)</button>' +
+            '<button class="btn btn-secondary" data-act="clear" type="button">Clear Live Buffer</button></div>') +
+          card("Recent Rows", "Last 5 stored readings", table(["Time", "Voltage", "Current", "Power", "Irradiance"],
+            S.hist.slice(-5).reverse().map(function (x) { return [x.lbl, f(x.v, 1), f(x.i, 2), W(x.p), W(x.g)]; })));
+      },
+      settings: function () {
+        return card("Simulation Settings", "Changes apply immediately.",
+          '<div class="set-row"><label>Reading interval<small>How often the demo recalculates all values</small></label><select data-set="tick">' +
+          [1, 3, 5, 10].map(function (s) { return '<option value="' + s + '"' + (sim.tickMs() === s * 1000 ? " selected" : "") + ">" + s + " s</option>"; }).join("") + "</select></div>" +
+          '<div class="set-row"><label>Temperature warning<small>Panel temperature alert (°C) used by System Health</small></label><input class="num" type="number" data-set="temp" value="' + cfg.tempWarn + '" min="40" max="90"></div>' +
+          '<div class="set-row"><label>Efficiency warning<small>Alert below this efficiency (%)</small></label><input class="num" type="number" data-set="eff" value="' + cfg.effWarn + '" min="5" max="25"></div>' +
+          '<div class="set-row"><label>Array<small>Fixed for this demo</small></label><span class="tag">12.4 kWp · ' + S.area + ' m² · ' + S.cap + ' kWh battery</span></div>');
+      }
+    };
+
+    function render() { if (cur === "overview") return; main.innerHTML = '<div class="pg" style="display:flex;flex-direction:column;gap:24px">' + P[cur]() + "</div>"; }
+    function show(page) {
+      cur = page;
+      document.querySelectorAll("nav button").forEach(function (b) { b.classList.toggle("active", b.dataset.page === page); });
+      $("ttl").textContent = T[page][0]; $("sub").textContent = T[page][1];
+      ov.classList.toggle("hidden", page !== "overview"); main.classList.toggle("hidden", page === "overview");
+      render(); window.scrollTo(0, 0);
+    }
+    document.querySelector("nav").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) show(b.dataset.page); });
+    main.addEventListener("click", function (e) {
+      var a = e.target.closest("[data-act]"); if (!a) return;
+      if (a.dataset.act === "clear") { S.hist.length = 0; render(); }
+      if (a.dataset.act === "csv") {
+        var csv = "time,voltage_V,current_A,power_W,irradiance_Wm2,temp_C,efficiency_pct\n" + S.hist.map(function (x) { return [x.lbl, f(x.v, 2), f(x.i, 2), f(x.p, 0), f(x.g, 0), f(x.t, 1), f(x.eff, 1)].join(","); }).join("\n");
+        var l = document.createElement("a"); l.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); l.download = "solar-readings.csv"; l.click();
+      }
+    });
+    main.addEventListener("change", function (e) {
+      var k = e.target.dataset.set, v = +e.target.value;
+      if (k === "tick") sim.setTick(v * 1000); if (k === "temp") cfg.tempWarn = v; if (k === "eff") cfg.effWarn = v;
+    });
+    S.hooks.tick = function () { if (cur !== "overview" && cur !== "settings") render(); };
+    return { show: show };
+  })();
+
+  /* ---------- view switching ---------- */
+  function showView(name) {
+    var dash = name === "dashboard";
+    viewDash.classList.toggle("hidden", !dash);
+    viewConnect.classList.toggle("hidden", dash);
+    if (dash) { sim.start(); } else { sim.stop(); }
+    window.scrollTo(0, 0);
+  }
+  btnDemo.addEventListener("click", function () { showView("dashboard"); });
+  btnSource.addEventListener("click", function () { showView("connect"); });
+
+  /* ---------- toast ---------- */
+  function showToast(msg, type) {
+    toast.textContent = msg;
+    toast.className = "toast show " + type;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.className = "toast"; }, 4000);
+  }
+  function showSuccess() {
+    btnConnect.disabled = false;
+    showToast("Saved successfully. Your URL was sent.", "ok");
+  }
+  function showError() {
+    btnConnect.disabled = false;
+    showToast("Something went wrong. Please try again.", "err");
+  }
+
+  /* ---------- URL format check (local only, no network) ---------- */
+  function validUrl(v) {
+    try {
+      var u = new URL(v);
+      return ["http:", "https:", "ws:", "wss:"].indexOf(u.protocol) !== -1;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- Verify Connection: step 1 format check ---------- */
+  btnVerify.addEventListener("click", function () {
+    var p1 = document.getElementById("p1");
+    var ok = validUrl(input.value.trim());
+    p1.className = ok ? "ok" : "bad";
+    p1.querySelector(".st").textContent = ok ? "Passed" : "Failed";
+    p1.querySelector("use").setAttribute("href", ok ? "#ic-check-circle" : "#ic-error-circle");
+    document.getElementById("t-proto").textContent = ok ? "Format OK" : "Invalid";
+    if (!ok) showToast("Enter a valid http(s) or ws(s) URL.", "err");
+  });
+
+  /* ---------- Connect Simulation: save to Google Sheet ---------- */
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var value = input.value.trim();
+    if (!value) { showToast("Please enter the live URL first.", "err"); input.focus(); return; }
+
+    btnConnect.disabled = true;
+
+    var url = SCRIPT_URL + "?" + new URLSearchParams({ "Enter ai simulated live url": value });
+
+    fetch(url, { method: "GET", mode: "no-cors" })
+      .then(function () { showSuccess(); })
+      .catch(function () { showError(); });
+  });
+})();
+</script>
+</body>
+</html>
